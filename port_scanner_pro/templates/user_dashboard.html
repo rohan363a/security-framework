@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | CSS-ClaraSecurityScanner{% endblock %}
+{% block content %}
+{% set unique_targets = scans|map(attribute="target")|unique|list %}
+{% set open_port_total = scans|sum(attribute="total_open_ports") %}
+{% set latest_scan = scans[0] if scans else None %}
+
+<section class="ops-shell">
+    <header class="ops-topbar">
+        <a class="ops-brand" href="{{ url_for('user_dashboard') }}">
+            <span class="ops-logo">CSS</span>
+            <span>CSS-ClaraSecurityScanner</span>
+        </a>
+        <nav class="ops-nav">
+            <a class="active" href="{{ url_for('user_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('scanner_page') }}">Scanner</a>
+        </nav>
+        <div class="ops-user">
+            <strong>{{ g.user["full_name"] }}</strong>
+            <span>AUTHORIZED</span>
+        </div>
+        <a class="ops-logout" href="{{ url_for('logout') }}" title="Logout">Logout</a>
+    </header>
+
+    <main class="ops-content">
+        <section class="ops-hero">
+            <h1>Security Overview</h1>
+            <p>Welcome back, Commander. System status is currently <strong>SECURE</strong>.</p>
+        </section>
+
+        <section class="ops-stats">
+            <article class="ops-card">
+                <div class="ops-card-top"><span class="ops-icon blue">S</span><span>LIVE STATUS</span></div>
+                <strong>{{ scan_count }}</strong>
+                <p>Total Scans</p>
+            </article>
+            <article class="ops-card">
+                <div class="ops-card-top"><span class="ops-icon red">!</span><span>LIVE STATUS</span></div>
+                <strong>{{ open_port_total }}</strong>
+                <p>Open Ports Found</p>
+            </article>
+            <article class="ops-card">
+                <div class="ops-card-top"><span class="ops-icon green">~</span><span>LIVE STATUS</span></div>
+                <strong>{{ unique_targets|length }}</strong>
+                <p>Active Targets</p>
+            </article>
+            <article class="ops-card">
+                <div class="ops-card-top"><span class="ops-icon purple">DB</span><span>LIVE STATUS</span></div>
+                <strong>v2024.04</strong>
+                <p>CVE Database</p>
+            </article>
+        </section>
+
+        <section class="ops-panels">
+            <article class="ops-panel ops-panel-wide">
+                <div class="ops-panel-head">
+                    <h2>Recent Operations</h2>
+                    <a href="{{ url_for('scanner_page') }}">New Scan</a>
+                </div>
+                <table class="ops-table">
+                    <thead>
+                        <tr>
+                            <th>Target</th>
+                            <th>Status</th>
+                            <th>Risk</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for scan in scans[:5] %}
+                        <tr>
+                            <td>{{ scan.target }}</td>
+                            <td><span class="status-chip complete">Complete</span></td>
+                            <td>
+                                {% if scan.risk_score >= 8 %}
+                                    <span class="risk high">High</span>
+                                {% elif scan.risk_score >= 5 %}
+                                    <span class="risk medium">Medium</span>
+                                {% else %}
+                                    <span class="risk low">Low</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ scan.created_at[:10] }}</td>
+                            <td><a href="{{ url_for('scan_result_page', scan_id=scan.id) }}">View</a></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="empty-ops">No operations logged. Start a new scan to begin.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </article>
+
+            <article class="ops-panel ops-alerts">
+                <h2>Security Alerts</h2>
+                {% if latest_scan and latest_scan.total_open_ports > 0 %}
+                    <div class="alert-item">
+                        <strong>{{ latest_scan.total_open_ports }} open ports found</strong>
+                        <span>Review the latest scan result for exposed services.</span>
+                    </div>
+                    {% if latest_scan.cve_findings %}
+                    <div class="alert-item">
+                        <strong>{{ latest_scan.cve_findings|length }} CVE findings</strong>
+                        <span>{{ latest_scan.cve_risk_label }} detected in the latest scan.</span>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <p>No active security alerts.</p>
+                {% endif %}
+            </article>
+        </section>
+    </main>
+</section>
+{% endblock %}

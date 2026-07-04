@@ -12,6 +12,8 @@ class PortResult:
     is_open: bool
     service: Optional[str] = None
     banner: Optional[str] = None
+    server: Optional[str] = None
+    version: Optional[str] = None
     scan_time: Optional[float] = None
 
 
@@ -35,3 +37,17 @@ class ScanResult:
     def open_ports(self) -> List[int]:
         """Return list of open port numbers."""
         return [result.port for result in self.port_results if result.is_open]
+
+    @property
+    def open_port_details(self) -> List[dict]:
+        """Return details for open ports suitable for UI/report rendering."""
+        return [
+            {
+                "port": result.port,
+                "service": result.service or "unknown",
+                "server": result.server or "Not disclosed",
+                "version": result.version or "Not disclosed",
+            }
+            for result in self.port_results
+            if result.is_open
+        ]

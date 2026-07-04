@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CSS-ClaraSecurityScanner{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="page-shell">
+        <header class="site-header">
+            <a class="brand" href="{{ url_for('landing') }}">
+                <span class="brand-mark">CSS</span>
+                <span>CSS-ClaraSecurityScanner</span>
+            </a>
+            <nav class="site-nav">
+                {% if g.user %}
+                    {% if g.user["role"] == "admin" %}
+                        <a href="{{ url_for('admin_dashboard') }}">Admin</a>
+                    {% else %}
+                        <a href="{{ url_for('user_dashboard') }}">Dashboard</a>
+                    {% endif %}
+                    <a href="{{ url_for('logout') }}">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('landing') }}#about" data-hover-scroll="about">About Us</a>
+                    <a href="{{ url_for('landing') }}#blog" data-hover-scroll="blog">Blog</a>
+                    <a href="{{ url_for('landing') }}#contact" data-hover-scroll="contact">Contact</a>
+                    <a class="nav-button nav-button-secondary" href="{{ url_for('login') }}">Login</a>
+                    <a class="nav-button" href="{{ url_for('register') }}">Register</a>
+                {% endif %}
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <section class="flash-stack">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endwith %}
+
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    <script>
+        document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+            button.addEventListener("click", () => {
+                const input = button.parentElement.querySelector("input");
+                const isHidden = input.type === "password";
+                input.type = isHidden ? "text" : "password";
+                button.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+                button.setAttribute("title", isHidden ? "Hide password" : "Show password");
+                button.classList.toggle("is-visible", isHidden);
+            });
+        });
+
+        document.querySelectorAll("[data-contact-form]").forEach((form) => {
+            form.addEventListener("submit", (event) => {
+                event.preventDefault();
+                const notice = form.querySelector("[data-contact-notice]");
+                if (notice) {
+                    notice.textContent = "Thanks. Your query has been captured by CSS-ClaraSecurityScanner support.";
+                    notice.hidden = false;
+                }
+                form.reset();
+            });
+        });
+
+        document.querySelectorAll("[data-hover-scroll]").forEach((link) => {
+            link.addEventListener("mouseenter", () => {
+                const target = document.getElementById(link.dataset.hoverScroll);
+                if (!target) return;
+                target.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+        });
+    </script>
+</body>
+</html>

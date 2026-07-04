@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Edit User | CSS-ClaraSecurityScanner{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+    <div class="auth-card glass-card">
+        <p class="eyebrow">Admin Edit</p>
+        <h1>Update user profile</h1>
+        <form method="post" class="auth-form">
+            <label>Full Name
+                <input type="text" name="full_name" value="{{ managed_user['full_name'] }}" required>
+            </label>
+            <label>Email
+                <input type="email" name="email" value="{{ managed_user['email'] }}" required>
+            </label>
+            <p class="form-note">If you change the email address, the user will need to verify the new email before logging in again.</p>
+            <button class="button button-primary" type="submit">Save Changes</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

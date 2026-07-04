@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+{% block title %}Scanner | CSS-ClaraSecurityScanner{% endblock %}
+{% block content %}
+<section class="ops-shell">
+    <header class="ops-topbar">
+        <a class="ops-brand" href="{{ url_for('user_dashboard') }}">
+            <span class="ops-logo">CSS</span>
+            <span>CSS-ClaraSecurityScanner</span>
+        </a>
+        <nav class="ops-nav">
+            <a href="{{ url_for('user_dashboard') }}">Dashboard</a>
+            <a class="active" href="{{ url_for('scanner_page') }}">Scanner</a>
+        </nav>
+        <div class="ops-user">
+            <strong>{{ g.user["full_name"] }}</strong>
+            <span>AUTHORIZED</span>
+        </div>
+        <a class="ops-logout" href="{{ url_for('logout') }}" title="Logout">Logout</a>
+    </header>
+
+    <main class="ops-content">
+        <a class="back-link" href="{{ url_for('user_dashboard') }}">Back to Dashboard</a>
+        <section class="scanner-console-grid ops-scanner-grid">
+            <article class="glass-card scan-command-card">
+                <div class="panel-title-row">
+                    <div>
+                        <p class="eyebrow">Target Control</p>
+                        <h2>Run Authorized Scan</h2>
+                    </div>
+                    <span class="status-pill" id="scanState">Idle</span>
+                </div>
+
+                <form id="liveScanForm" method="post" class="scan-form">
+                    <label>Target Host
+                        <input type="text" name="target" placeholder="example.com or 192.168.1.1" required>
+                    </label>
+                    <div class="scan-scope-box">
+                        <span>Scan Scope</span>
+                        <strong>All TCP ports: 1-65535</strong>
+                    </div>
+                    <div class="legal-box">
+                        <strong>Policy Agreement</strong>
+                        <p>
+                            Read the
+                            <button class="inline-policy-link" type="button" data-policy-open>Policy and Terms &amp; Conditions</button>
+                            before starting a scan.
+                        </p>
+                        <label class="check-row">
+                            <input type="checkbox" name="legal_consent" id="legalConsent" required disabled>
+                            <span>I confirm that I have authorization to scan the specified target(s) and agree to comply with all applicable laws, regulations, and service provider policies.</span>
+                        </label>
+                        <small class="policy-hint" id="policyHint">Open and read the policy before accepting.</small>
+                    </div>
+                    <div class="scan-action-row">
+                        <button class="button button-primary" id="startScanButton" type="submit">Start Live Scan</button>
+                        <button class="button button-danger" id="stopScanButton" type="button" disabled>Stop Scan</button>
+                    </div>
+                </form>
+            </article>
+
+            <article class="glass-card live-panel">
+                <div class="panel-title-row">
+                    <div>
+                        <p class="eyebrow">Live Capture</p>
+                        <h2 id="scanActivityTitle">Scan Activity</h2>
+                    </div>
+                </div>
+                <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+                <div class="terminal-feed" id="terminalFeed">
+                    <p class="terminal-muted">Waiting for an authorized scan...</p>
+                </div>
+            </article>
+        </section>
+    </main>
+</section>
+
+<div class="policy-modal" id="policyModal" hidden>
+    <div class="policy-backdrop" data-policy-close></div>
+    <section class="policy-dialog" role="dialog" aria-modal="true" aria-labelledby="policyTitle">
+        <div class="policy-dialog-head">
+            <div>
+                <p class="eyebrow">Policy</p>
+                <h2 id="policyTitle">Policy and Terms &amp; Conditions</h2>
+            </div>
+            <button class="policy-close" type="button" aria-label="Close policy" data-policy-close>&times;</button>
+        </div>
+        <p>By using this software, you agree to the following:</p>
+        <div class="policy-rules">
+            <article>
+                <h3>Authorized Use Only</h3>
+                <p>You may scan only systems, networks, domains, or IP addresses that you own or for which you have explicit written authorization. Unauthorized scanning may violate computer misuse, cybercrime, or unauthorized access laws.</p>
+            </article>
+            <article>
+                <h3>Compliance with Local Laws</h3>
+                <p>You are solely responsible for ensuring your use complies with all applicable local, national, and international laws and regulations in your jurisdiction and the target jurisdiction.</p>
+            </article>
+            <article>
+                <h3>No Malicious or Disruptive Activity</h3>
+                <p>This tool must not be used for activities intended to disrupt, degrade, overload, deny service, exploit vulnerabilities, or interfere with the normal operation of any system.</p>
+            </article>
+            <article>
+                <h3>Respect Terms of Service and Provider Policies</h3>
+                <p>Users must comply with the acceptable use policies, contracts, and terms of service of ISPs, hosting providers, cloud platforms, and third-party services.</p>
+            </article>
+            <article>
+                <h3>No Unauthorized Data Collection</h3>
+                <p>Do not use this tool to collect, store, or process sensitive, personal, confidential, or protected data without proper legal authority and consent.</p>
+            </article>
+            <article>
+                <h3>Restricted / Sensitive Targets</h3>
+                <p>Do not scan government systems, critical infrastructure, healthcare networks, financial institutions, educational networks, or other regulated environments unless explicitly authorized.</p>
+            </article>
+            <article>
+                <h3>Cross-Border Responsibility</h3>
+                <p>Network activity may be subject to laws in multiple jurisdictions. Scanning systems located in other countries may create additional legal obligations or restrictions.</p>
+            </article>
+            <article>
+                <h3>User Liability &amp; Indemnification</h3>
+                <p>The user assumes full responsibility for all actions performed using this software. The developers/operators are not responsible for misuse, unlawful activity, or damages caused by unauthorized use.</p>
+            </article>
+        </div>
+    </section>
+</div>
+
+<script>
+const form = document.getElementById("liveScanForm");
+const feed = document.getElementById("terminalFeed");
+const state = document.getElementById("scanState");
+const progressBar = document.getElementById("progressBar");
+const startButton = document.getElementById("startScanButton");
+const stopButton = document.getElementById("stopScanButton");
+const scanActivityTitle = document.getElementById("scanActivityTitle");
+const policyModal = document.getElementById("policyModal");
+const legalConsent = document.getElementById("legalConsent");
+const policyHint = document.getElementById("policyHint");
+let terminalAnimation = null;
+let animatedMessageIndex = 0;
+let currentScanJobId = null;
+let scanController = null;
+let stopRequested = false;
+const shownTerminalMessages = new Set();
+const scanAnimations = [
+    "Injecting probe packets into scan queue",
+    "Mapping TCP response patterns",
+    "Correlating service fingerprints",
+    "Reading banner signatures",
+    "Checking stealth scan telemetry",
+    "Building live port intelligence",
+];
+
+document.querySelectorAll("[data-policy-open]").forEach((button) => {
+    button.addEventListener("click", () => {
+        policyModal.hidden = false;
+        document.body.classList.add("modal-open");
+    });
+});
+
+document.querySelectorAll("[data-policy-close]").forEach((button) => {
+    button.addEventListener("click", () => {
+        policyModal.hidden = true;
+        document.body.classList.remove("modal-open");
+        legalConsent.disabled = false;
+        policyHint.textContent = "You can now accept the policy and start a scan.";
+    });
+});
+
+function appendLine(text, level = "info") {
+    if (shownTerminalMessages.has(text)) return;
+    shownTerminalMessages.add(text);
+    const line = document.createElement("p");
+    line.className = `terminal-line terminal-${level}`;
+    const message = document.createElement("span");
+    message.textContent = text;
+    line.appendChild(message);
+    if (feed.querySelector(".terminal-muted")) feed.innerHTML = "";
+    feed.appendChild(line);
+    feed.scrollTop = feed.scrollHeight;
+}
+
+function appendAnimatedLine(text, level = "scan") {
+    if (shownTerminalMessages.has(text)) return;
+    shownTerminalMessages.add(text);
+    const line = document.createElement("p");
+    line.className = `terminal-line terminal-${level} terminal-animated`;
+    const prompt = document.createElement("span");
+    const message = document.createElement("span");
+    const cursor = document.createElement("span");
+    prompt.className = "terminal-prompt";
+    prompt.textContent = ">";
+    message.textContent = text;
+    cursor.className = "terminal-cursor";
+    cursor.textContent = "_";
+    line.append(prompt, message, cursor);
+    if (feed.querySelector(".terminal-muted")) feed.innerHTML = "";
+    feed.appendChild(line);
+    feed.scrollTop = feed.scrollHeight;
+}
+
+function startTerminalAnimation() {
+    stopTerminalAnimation();
+    terminalAnimation = setInterval(() => {
+        if (animatedMessageIndex >= scanAnimations.length) {
+            stopTerminalAnimation();
+            return;
+        }
+        appendAnimatedLine(scanAnimations[animatedMessageIndex]);
+        animatedMessageIndex += 1;
+    }, 1400);
+}
+
+function stopTerminalAnimation() {
+    if (terminalAnimation) {
+        clearInterval(terminalAnimation);
+        terminalAnimation = null;
+    }
+}
+
+function handleEvent(event) {
+    if (event.type === "start") {
+        currentScanJobId = event.scan_job_id;
+        state.textContent = "Running";
+        state.classList.add("status-live");
+        progressBar.style.width = "0%";
+        appendAnimatedLine(event.message || "Live scan stream connected");
+        startTerminalAnimation();
+        return;
+    }
+    if (event.type === "phase") {
+        appendAnimatedLine(event.message, "info");
+        return;
+    }
+    if (event.type === "progress") {
+        const percent = Math.round((event.scanned / event.total_ports) * 100);
+        progressBar.style.width = `${percent}%`;
+        if (event.status === "error") appendLine(`Scan warning on port ${event.port}: ${event.banner || "scan error"}`, "warn");
+        return;
+    }
+    if (event.type === "complete") {
+        if (stopRequested) return;
+        stopTerminalAnimation();
+        state.textContent = "Complete";
+        scanActivityTitle.textContent = "Scan Complete";
+        state.classList.remove("status-live");
+        progressBar.style.width = "100%";
+        appendLine(event.message, "open");
+        stopButton.disabled = true;
+        window.location.href = event.redirect_url;
+        return;
+    }
+    if (event.type === "stopped") {
+        stopTerminalAnimation();
+        state.textContent = "Stopped";
+        state.classList.remove("status-live");
+        scanActivityTitle.textContent = "Scan Stopped";
+        appendLine(event.message, "warn");
+        startButton.disabled = false;
+        stopButton.disabled = true;
+        currentScanJobId = null;
+        return;
+    }
+    if (event.type === "error") {
+        stopTerminalAnimation();
+        state.textContent = "Error";
+        state.classList.remove("status-live");
+        appendLine(event.message, "warn");
+        startButton.disabled = false;
+        stopButton.disabled = true;
+    }
+}
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    feed.innerHTML = "";
+    stopTerminalAnimation();
+    shownTerminalMessages.clear();
+    animatedMessageIndex = 0;
+    state.textContent = "Starting";
+    scanActivityTitle.textContent = "Scan Activity";
+    startButton.disabled = true;
+    stopButton.disabled = false;
+    stopRequested = false;
+    currentScanJobId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    scanController = new AbortController();
+    appendAnimatedLine("Preparing realtime scanner interface");
+
+    const formData = new FormData(form);
+    formData.set("scan_job_id", currentScanJobId);
+    let response;
+    try {
+        response = await fetch("{{ url_for('live_scan') }}", {
+            method: "POST",
+            body: formData,
+            signal: scanController.signal,
+        });
+    } catch (error) {
+        if (!stopRequested) {
+            appendLine("Scan request could not be started.", "warn");
+            startButton.disabled = false;
+            stopButton.disabled = true;
+        }
+        return;
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+        let chunkResult;
+        try {
+            chunkResult = await reader.read();
+        } catch (error) {
+            if (stopRequested) break;
+            throw error;
+        }
+        const { value, done } = chunkResult;
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const chunks = buffer.split("\n\n");
+        buffer = chunks.pop();
+        chunks.forEach((chunk) => {
+            const line = chunk.split("\n").find((item) => item.startsWith("data: "));
+            if (!line) return;
+            handleEvent(JSON.parse(line.replace("data: ", "")));
+        });
+    }
+    stopTerminalAnimation();
+});
+
+stopButton.addEventListener("click", async () => {
+    if (!currentScanJobId) return;
+    stopRequested = true;
+    stopButton.disabled = true;
+    state.textContent = "Stopping";
+    state.classList.remove("status-live");
+    scanActivityTitle.textContent = "Scan Stopped";
+    stopTerminalAnimation();
+    appendLine("Scan stopped by user. No scan history was saved.", "warn");
+
+    const payload = new URLSearchParams();
+    payload.set("scan_job_id", currentScanJobId);
+    if (navigator.sendBeacon) {
+        navigator.sendBeacon(
+            "{{ url_for('stop_scan') }}",
+            new Blob([payload.toString()], { type: "application/x-www-form-urlencoded" })
+        );
+    } else {
+        fetch("{{ url_for('stop_scan') }}", { method: "POST", body: payload, keepalive: true });
+    }
+
+    if (scanController) {
+        scanController.abort();
+    }
+    currentScanJobId = null;
+    startButton.disabled = false;
+    window.location.href = "{{ url_for('user_dashboard') }}";
+});
+</script>
+{% endblock %}

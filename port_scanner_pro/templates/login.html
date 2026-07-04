@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Login | CSS-ClaraSecurityScanner{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+    <div class="auth-card glass-card">
+        <p class="eyebrow">Welcome Back</p>
+        <h1>Log in to your workspace</h1>
+        <form method="post" class="auth-form">
+            <label>Email
+                <input type="email" name="email" placeholder="you@example.com" required>
+            </label>
+            <label>Password
+                <span class="password-field">
+                    <input type="password" name="password" placeholder="Enter your password" required>
+                    <button class="password-toggle" type="button" aria-label="Show password" title="Show password" data-password-toggle>&#128065;</button>
+                </span>
+            </label>
+            <button class="button button-primary" type="submit">Log In</button>
+        </form>
+        <p class="form-note"><a href="{{ url_for('forgot_password') }}">Forgot password?</a></p>
+        <p class="form-note">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+    </div>
+</section>
+{% endblock %}

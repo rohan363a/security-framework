@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}CSS-ClaraSecurityScanner | Secure Network Visibility{% endblock %}
+{% block content %}
+<section class="hero landing-hero" id="home">
+    <div class="hero-copy reveal-up">
+        <p class="eyebrow">Security Operations Platform</p>
+        <h1>Scan smarter, govern access, and track usage from one control room.</h1>
+        <p class="hero-text">
+            CSS-ClaraSecurityScanner helps teams verify users, run authorized port scans,
+            inspect exposed services, and keep scan history organized from a single browser workspace.
+        </p>
+        <div class="hero-actions">
+            <a class="button button-primary" href="{{ url_for('login') }}">Log In</a>
+            <a class="button button-secondary" href="{{ url_for('register') }}">Register</a>
+        </div>
+    </div>
+    <div class="hero-panel glass-card reveal-up delay-1">
+        <h2>Live Platform Snapshot</h2>
+        <ul class="feature-list">
+            <li>Email verification with 4 digit code approval</li>
+            <li>Role-based dashboards for admins and operators</li>
+            <li>Interactive reports with detected services and risk rating</li>
+        </ul>
+        <div class="stats-grid">
+            <article>
+                <strong>{{ stats.total_users }}</strong>
+                <span>Registered Users</span>
+            </article>
+            <article>
+                <strong>{{ stats.total_scans }}</strong>
+                <span>Total Scans</span>
+            </article>
+            <article>
+                <strong>{{ stats.pending_users }}</strong>
+                <span>Pending Verification</span>
+            </article>
+            <article>
+                <strong>{{ stats.open_ports }}</strong>
+                <span>Open Ports Found</span>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="landing-section" id="about">
+    <div class="section-heading reveal-up">
+        <p class="eyebrow">About Us</p>
+        <h2>Built for authorized security visibility.</h2>
+        <p>
+            CSS-ClaraSecurityScanner is designed for academic, internal, and small-team security workflows
+            where account control, scan accountability, and clear reporting matter as much as the scan itself.
+        </p>
+    </div>
+    <div class="info-grid landing-info">
+        <article class="glass-card reveal-up">
+            <h3>Access Governance</h3>
+            <p>Every new user verifies their email before access, while admins can edit, delete, and monitor accounts.</p>
+        </article>
+        <article class="glass-card reveal-up delay-1">
+            <h3>Operator Scanning</h3>
+            <p>Users must confirm authorization before scanning, then receive a clean report after completion.</p>
+        </article>
+        <article class="glass-card reveal-up delay-2">
+            <h3>Audit Friendly</h3>
+            <p>Scan history, user logs, open ports, and activity filters help administrators understand platform usage.</p>
+        </article>
+    </div>
+</section>
+
+<section class="landing-section" id="blog">
+    <div class="section-heading reveal-up">
+        <p class="eyebrow">Blog</p>
+        <h2>Security notes from the scanner workspace.</h2>
+    </div>
+    <div class="blog-grid">
+        <article class="glass-card blog-card reveal-up">
+            <span>Guide</span>
+            <h3>Why authorization matters before scanning</h3>
+            <p>Port scanning is powerful, but it must be performed only on systems you own or have permission to test.</p>
+        </article>
+        <article class="glass-card blog-card reveal-up delay-1">
+            <span>Detection</span>
+            <h3>Understanding open ports and exposed services</h3>
+            <p>Open ports are not always dangerous, but each one should be reviewed for service, version, and necessity.</p>
+        </article>
+        <article class="glass-card blog-card reveal-up delay-2">
+            <span>Admin</span>
+            <h3>Using logs to improve security workflows</h3>
+            <p>Admin logs help teams track scan volume, user activity, target history, and recurring exposure patterns.</p>
+        </article>
+    </div>
+</section>
+
+<section class="landing-section contact-section" id="contact">
+    <div class="section-heading reveal-up">
+        <p class="eyebrow">Contact Us</p>
+        <h2>Reach the CSS-ClaraSecurityScanner team.</h2>
+        <p>Use the contact form for project queries, support requests, or website feedback.</p>
+    </div>
+    <div class="contact-grid">
+        <article class="glass-card contact-card reveal-up">
+            <h3>Website Contact</h3>
+            <p><strong>Email:</strong> clara.securityscanner@gmail.com</p>
+            <p><strong>Phone:</strong> +91 98765 43210</p>
+            <p><strong>Website:</strong> CSS-ClaraSecurityScanner local workspace</p>
+        </article>
+        <form class="glass-card contact-form reveal-up delay-1" data-contact-form>
+            <label>Your Email
+                <input type="email" name="contact_email" placeholder="you@example.com" required>
+            </label>
+            <label>Your Query
+                <textarea name="contact_query" placeholder="Write your message..." rows="5" required></textarea>
+            </label>
+            <button class="button button-primary" type="submit">Submit Query</button>
+            <p class="contact-notice" data-contact-notice hidden></p>
+        </form>
+    </div>
+</section>
+{% endblock %}

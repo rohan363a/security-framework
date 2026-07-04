@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Scan Result | CSS-ClaraSecurityScanner{% endblock %}
+{% block content %}
+<section class="ops-shell">
+    <header class="ops-topbar">
+        <a class="ops-brand" href="{{ url_for('user_dashboard') }}">
+            <span class="ops-logo">CSS</span>
+            <span>CSS-ClaraSecurityScanner</span>
+        </a>
+        <nav class="ops-nav">
+            <a href="{{ url_for('user_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('scanner_page') }}">Scanner</a>
+        </nav>
+        <div class="ops-user">
+            <strong>{{ g.user["full_name"] }}</strong>
+            <span>AUTHORIZED</span>
+        </div>
+        <a class="ops-logout" href="{{ url_for('logout') }}" title="Logout">Logout</a>
+    </header>
+
+    <main class="ops-content">
+        <div class="result-actions">
+            <a class="back-link" href="{{ url_for('user_dashboard') }}">Back to Dashboard</a>
+            <a class="button button-primary" href="{{ url_for('download_scan_report', scan_id=scan.id) }}">Generate PDF Report</a>
+        </div>
+
+        <section class="report-hero">
+            <div>
+                <h1>{{ scan.target }}</h1>
+                <span class="status-chip complete">Completed</span>
+                <p>Scan performed on {{ scan.created_at[:19].replace("T", " ") }}</p>
+            </div>
+            <div class="report-score">
+                <strong>{{ scan.total_open_ports }}</strong>
+                <span>Open Ports</span>
+            </div>
+            <div class="report-score danger">
+                <strong>{{ risk_score }}/10</strong>
+                <span>Risk Score</span>
+            </div>
+        </section>
+
+        <section class="report-grid">
+            <article class="ops-panel detected-services">
+                <h2>Detected Services</h2>
+                <table class="ops-table">
+                    <thead>
+                        <tr>
+                            <th>Port</th>
+                            <th>Service</th>
+                            <th>Software</th>
+                            <th>Version</th>
+                            <th>Risk</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in scan.open_port_details %}
+                        <tr>
+                            <td><a>{{ item.port }}</a></td>
+                            <td>{{ item.service|upper }}</td>
+                            <td>{{ item.server }}</td>
+                            <td>{{ item.version }}</td>
+                            <td>
+                                {% if item.port in [21, 22, 23, 80, 445, 3389] %}
+                                    <span class="risk high">High</span>
+                                {% elif item.port in [443, 993, 995] %}
+                                    <span class="risk low">Low</span>
+                                {% else %}
+                                    <span class="risk medium">Medium</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="empty-ops">No open services detected.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </article>
+
+            <article class="ops-panel rating-panel">
+                <h2>Security Rating</h2>
+                <div class="risk-ring" style="--score: {{ risk_score * 10 }}%">
+                    <div>
+                        <strong>{{ risk_score }}</strong>
+                        <span>Risk Index</span>
+                    </div>
+                </div>
+                <p>
+                    This target has a
+                    <strong>{% if risk_score >= 8 %}CRITICAL{% elif risk_score >= 5 %}MODERATE{% else %}LOW{% endif %}</strong>
+                    risk profile based on exposed services.
+                </p>
+            </article>
+        </section>
+
+        <section class="ops-panel cve-panel">
+            <div class="cve-panel-head">
+                <div>
+                    <h2>Vulnerability Intelligence</h2>
+                    <p>NVD CVE matches based on detected service names and versions.</p>
+                </div>
+                <span class="status-chip {% if scan.cve_findings %}danger{% else %}complete{% endif %}">
+                    {{ scan.cve_findings|length }} Findings
+                </span>
+            </div>
+            {% if scan.cve_findings %}
+            <div class="cve-list">
+                {% for cve in scan.cve_findings %}
+                <article class="cve-item">
+                    <div class="cve-item-top">
+                        <div>
+                            <a href="{{ cve.reference_url }}" target="_blank" rel="noopener">{{ cve.id }}</a>
+                            <p>{{ cve.server }} {{ cve.version }} on port {{ cve.port }}</p>
+                        </div>
+                        <span class="cve-severity {% if cve.score >= 9 %}critical{% elif cve.score >= 7 %}high{% elif cve.score >= 4 %}medium{% else %}low{% endif %}">
+                            {{ cve.severity }} <strong>{{ "%.1f"|format(cve.score) }}</strong>
+                        </span>
+                    </div>
+                    <div class="cve-meta">
+                        <span>Port {{ cve.port }}</span>
+                        <span>{{ cve.server }} {{ cve.version }}</span>
+                    </div>
+                    {% if cve.friendly_summary %}
+                    <div class="cve-copy-block">
+                        <strong>Summary</strong>
+                        <p>{{ cve.friendly_summary }}</p>
+                    </div>
+                    {% endif %}
+                    <div class="cve-copy-block">
+                        <strong>Technical Detail</strong>
+                        <p>{{ cve.description }}</p>
+                    </div>
+                    <div class="cve-copy-block cve-action">
+                        <strong>Recommended Action</strong>
+                        <p>{{ cve.recommendation }}</p>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="empty-ops">No matching CVEs were found for detected service/version fingerprints, or version data was not available.</p>
+            {% endif %}
+        </section>
+    </main>
+</section>
+{% endblock %}

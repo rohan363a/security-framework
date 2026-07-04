@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Verify Email | CSS-ClaraSecurityScanner{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+    <div class="auth-card glass-card">
+        <p class="eyebrow">Email Verification</p>
+        <h1>Enter your 4 digit code</h1>
+        <form method="post" class="auth-form">
+            <input type="hidden" name="email" value="{{ email }}">
+            <label>Verification Code
+                <input
+                    class="otp-input"
+                    type="text"
+                    name="code"
+                    placeholder="0000"
+                    inputmode="numeric"
+                    pattern="[0-9]{4}"
+                    maxlength="4"
+                    autocomplete="one-time-code"
+                    required
+                >
+            </label>
+            <button class="button button-primary" type="submit">Verify &amp; Log In</button>
+        </form>
+        <form method="post" action="{{ url_for('resend_code') }}" class="auth-form">
+            <input type="hidden" name="email" value="{{ email }}">
+            <button class="button button-secondary" type="submit">Resend Code</button>
+        </form>
+        <p class="form-note">Code sent to {{ email }}. It expires in 10 minutes.</p>
+    </div>
+</section>
+{% endblock %}

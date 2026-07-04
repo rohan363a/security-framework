@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Register | CSS-ClaraSecurityScanner{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+    <div class="auth-card glass-card">
+        <p class="eyebrow">Access Request</p>
+        <h1>Create your operator account</h1>
+        <form method="post" class="auth-form">
+            <label>Full Name
+                <input type="text" name="full_name" placeholder="Your full name" required>
+            </label>
+            <label>Email
+                <input type="email" name="email" placeholder="you@example.com" required>
+            </label>
+            <label>Password
+                <span class="password-field">
+                    <input type="password" name="password" placeholder="Create a strong password" required>
+                    <button class="password-toggle" type="button" aria-label="Show password" title="Show password" data-password-toggle>&#128065;</button>
+                </span>
+            </label>
+            <button class="button button-primary" type="submit">Submit Registration</button>
+        </form>
+        <p class="form-note">A 4 digit verification code will be sent to your email. Duplicate emails are not allowed.</p>
+    </div>
+</section>
+{% endblock %}

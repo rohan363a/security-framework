@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | CSS-ClaraSecurityScanner{% endblock %}
+{% block content %}
+<section class="admin-console">
+    <header class="admin-hero">
+        <div>
+            <p class="eyebrow">Admin Control Center</p>
+            <h1>Governance dashboard</h1>
+            <p class="hero-text">Manage operators, inspect user activity, and review scan exposure across the platform.</p>
+        </div>
+    </header>
+
+    <nav class="admin-tabs" aria-label="Admin dashboard sections">
+        <button class="admin-tab active" type="button" data-admin-tab="overview">Dashboard</button>
+        <button class="admin-tab" type="button" data-admin-tab="users">User Management</button>
+        <button class="admin-tab" type="button" data-admin-tab="logs">User Logs</button>
+        <button class="admin-tab" type="button" data-admin-tab="scans">Total Scans</button>
+        <button class="admin-tab" type="button" data-admin-tab="ports">Total Open Ports</button>
+        <button class="admin-tab" type="button" data-admin-tab="incidents">Security Incidents</button>
+    </nav>
+
+    <section class="admin-section active" data-admin-section="overview">
+        <div class="admin-metrics">
+            <article class="admin-metric">
+                <span>Total Users</span>
+                <strong>{{ stats.total_users }}</strong>
+            </article>
+            <article class="admin-metric">
+                <span>Pending Verification</span>
+                <strong>{{ stats.pending_users }}</strong>
+            </article>
+            <article class="admin-metric">
+                <span>Total Scans</span>
+                <strong>{{ stats.total_scans }}</strong>
+            </article>
+            <article class="admin-metric">
+                <span>Total Open Ports</span>
+                <strong>{{ stats.open_ports }}</strong>
+            </article>
+            <article class="admin-metric admin-metric-alert">
+                <span>Blocked Users</span>
+                <strong>{{ stats.blocked_users }}</strong>
+            </article>
+            <article class="admin-metric admin-metric-alert">
+                <span>Security Incidents</span>
+                <strong>{{ stats.security_incidents }}</strong>
+            </article>
+        </div>
+    </section>
+
+    <section class="admin-section" data-admin-section="users">
+        <article class="admin-panel">
+            <div class="admin-panel-head">
+                <div>
+                    <h2>User Management</h2>
+                    <p>Search users by name, email, role, status, or scan count.</p>
+                </div>
+                <input class="admin-search" type="search" placeholder="Search users..." data-filter-table="usersTable">
+            </div>
+            <div class="admin-table-wrap">
+                <table class="admin-table" id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Scans</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user["full_name"] }}</td>
+                            <td>{{ user["email"] }}</td>
+                            <td><span class="admin-pill">{{ user["role"] }}</span></td>
+                            <td><span class="admin-pill status-{{ user['status'] }}">{{ user["status"] }}</span></td>
+                            <td>{{ user["scan_count"] }}</td>
+                            <td class="action-row">
+                                {% if user["role"] != "admin" %}
+                                <a class="button button-small button-secondary" href="{{ url_for('edit_user', user_id=user['id']) }}">Edit</a>
+                                {% if user["status"] == "blocked" %}
+                                <form method="post" action="{{ url_for('unblock_user', user_id=user['id']) }}">
+                                    <button class="button button-small button-primary" type="submit">Unblock</button>
+                                </form>
+                                {% endif %}
+                                <form method="post" action="{{ url_for('delete_user', user_id=user['id']) }}">
+                                    <button class="button button-small button-danger" type="submit">Delete</button>
+                                </form>
+                                {% else %}
+                                <span class="muted">Protected</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+
+    <section class="admin-section" data-admin-section="logs">
+        <article class="admin-panel">
+            <div class="admin-panel-head">
+                <div>
+                    <h2>User Logs</h2>
+                    <p>Filter by username, timestamp, scanned website, port range, or open-port count.</p>
+                </div>
+                <input class="admin-search" type="search" placeholder="Search logs..." data-filter-table="logsTable">
+            </div>
+            <div class="admin-table-wrap">
+                <table class="admin-table" id="logsTable">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Website Scanned</th>
+                            <th>Port Range</th>
+                            <th>Open Ports</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for scan in recent_scans %}
+                        <tr>
+                            <td>{{ scan.full_name }}</td>
+                            <td>{{ scan.target }}</td>
+                            <td>{{ scan.start_port }}-{{ scan.end_port }}</td>
+                            <td>{{ scan.total_open_ports }}</td>
+                            <td>{{ scan.created_at[:19].replace("T", " ") }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="muted">No scan logs yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+
+    <section class="admin-section" data-admin-section="scans">
+        <article class="admin-panel">
+            <div class="admin-panel-head">
+                <div>
+                    <h2>Total Scans</h2>
+                    <p>{{ stats.total_scans }} scans have been recorded across all users.</p>
+                </div>
+                <input class="admin-search" type="search" placeholder="Search scans..." data-filter-table="scansTable">
+            </div>
+            <div class="admin-table-wrap">
+                <table class="admin-table" id="scansTable">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Target</th>
+                            <th>Ports Scanned</th>
+                            <th>Open Ports</th>
+                            <th>Duration</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for scan in recent_scans %}
+                        <tr>
+                            <td>{{ scan.full_name }}</td>
+                            <td>{{ scan.target }}</td>
+                            <td>{{ scan.total_ports_scanned }}</td>
+                            <td>{{ scan.total_open_ports }}</td>
+                            <td>{{ "%.2f"|format(scan.duration_seconds) }}s</td>
+                            <td>{{ scan.created_at[:19].replace("T", " ") }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="muted">No scans yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+
+    <section class="admin-section" data-admin-section="ports">
+        <article class="admin-panel">
+            <div class="admin-panel-head">
+                <div>
+                    <h2>Total Open Ports</h2>
+                    <p>{{ stats.open_ports }} open ports have been detected across saved scans.</p>
+                </div>
+                <input class="admin-search" type="search" placeholder="Search open-port activity..." data-filter-table="portsTable">
+            </div>
+            <div class="admin-table-wrap">
+                <table class="admin-table" id="portsTable">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Target</th>
+                            <th>Open Ports</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set open_rows = namespace(count=0) %}
+                        {% for scan in recent_scans %}
+                        {% if scan.total_open_ports > 0 %}
+                        {% set open_rows.count = open_rows.count + 1 %}
+                        <tr>
+                            <td>{{ scan.full_name }}</td>
+                            <td>{{ scan.target }}</td>
+                            <td>{{ scan.open_ports|join(", ") if scan.open_ports else scan.total_open_ports }}</td>
+                            <td>{{ scan.created_at[:19].replace("T", " ") }}</td>
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                        {% if open_rows.count == 0 %}
+                        <tr><td colspan="4" class="muted">No open ports detected yet.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+
+    <section class="admin-section" data-admin-section="incidents">
+        <article class="admin-panel">
+            <div class="admin-panel-head">
+                <div>
+                    <h2>Security Incidents</h2>
+                    <p>Restricted target attempts are blocked before scanning and kept here for admin review.</p>
+                </div>
+                <input class="admin-search" type="search" placeholder="Search incidents..." data-filter-table="incidentsTable">
+            </div>
+            <div class="admin-table-wrap">
+                <table class="admin-table incident-table" id="incidentsTable">
+                    <thead>
+                        <tr>
+                            <th>Incident</th>
+                            <th>User</th>
+                            <th>Attempted Target</th>
+                            <th>Rule</th>
+                            <th>Port Range</th>
+                            <th>Source</th>
+                            <th>Alert</th>
+                            <th>Timestamp</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for incident in security_incidents %}
+                        <tr>
+                            <td>#{{ incident.id }}</td>
+                            <td>
+                                <strong>{{ incident.user_name }}</strong>
+                                <span class="table-subtext">{{ incident.user_email }}</span>
+                            </td>
+                            <td>
+                                {{ incident.target }}
+                                <span class="table-subtext">{{ incident.reason }}</span>
+                            </td>
+                            <td><span class="admin-pill status-blocked">{{ incident.matched_rule }}</span></td>
+                            <td>{{ incident.start_port }}-{{ incident.end_port }}</td>
+                            <td>
+                                {{ incident.source_ip or "Unavailable" }}
+                                <span class="table-subtext">{{ incident.target_host }}</span>
+                            </td>
+                            <td>{{ "Sent" if incident.admin_alert_sent else "Not sent" }}</td>
+                            <td>{{ incident.created_at[:19].replace("T", " ") }}</td>
+                            <td>{{ incident.action_taken }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="9" class="muted">No restricted scan incidents yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+</section>
+
+<script>
+document.querySelectorAll("[data-admin-tab]").forEach((button) => {
+    button.addEventListener("click", () => {
+        const target = button.dataset.adminTab;
+        document.querySelectorAll("[data-admin-tab]").forEach((tab) => tab.classList.toggle("active", tab === button));
+        document.querySelectorAll("[data-admin-section]").forEach((section) => {
+            section.classList.toggle("active", section.dataset.adminSection === target);
+        });
+    });
+});
+
+document.querySelectorAll("[data-filter-table]").forEach((input) => {
+    input.addEventListener("input", () => {
+        const table = document.getElementById(input.dataset.filterTable);
+        const query = input.value.trim().toLowerCase();
+        table.querySelectorAll("tbody tr").forEach((row) => {
+            row.hidden = query && !row.textContent.toLowerCase().includes(query);
+        });
+    });
+});
+</script>
+{% endblock %}

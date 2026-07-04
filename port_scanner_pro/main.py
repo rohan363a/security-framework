@@ -1,9 +1,9 @@
 """
-Port Scanner Pro - Main Entry Point
-Production-grade multithreaded port scanner
+CSS-CLaraSecurityScanner - Web Entry Point
 """
 
-from cli import scan_command
+from port_scanner_pro.webapp import app
 
-if __name__ == '__main__':
-    scan_command()
+
+if __name__ == "__main__":
+    app.run(debug=True)

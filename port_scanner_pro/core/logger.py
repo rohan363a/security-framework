@@ -24,29 +24,33 @@ class Logger:
             self._setup_logger()
             self.initialized = True
     
+
     def _setup_logger(self):
         """Configure logger with file and console handlers."""
         self.logger = logging.getLogger('PortScanner')
         self.logger.setLevel(logging.DEBUG)
-        
+
+        if self.logger.handlers:
+            return
+
         # File handler
         log_file = self.logs_dir / f"scan_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
         file_handler = logging.FileHandler(log_file)
         file_handler.setLevel(logging.DEBUG)
-        
+
         # Console handler
         console_handler = logging.StreamHandler(sys.stdout)
         console_handler.setLevel(logging.INFO)
-        
+
         # Formatter
         formatter = logging.Formatter(
             '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
             datefmt='%Y-%m-%d %H:%M:%S'
         )
-        
+
         file_handler.setFormatter(formatter)
         console_handler.setFormatter(formatter)
-        
+
         self.logger.addHandler(file_handler)
         self.logger.addHandler(console_handler)
     
